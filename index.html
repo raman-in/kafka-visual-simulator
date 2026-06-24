@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apache Kafka Visual Simulator</title>
+    <!-- Google Fonts for Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-circle-nodes"></i>
+                </div>
+                <div>
+                    <h1>KafkaViz</h1>
+                    <p class="subtitle">Interactive Apache Kafka Concept Simulator</p>
+                </div>
+            </div>
+            
+            <!-- LEVEL SELECTOR -->
+            <div class="level-selector-card glass-panel">
+                <span class="level-label"><i class="fa-solid fa-signal text-cyan"></i> Mode:</span>
+                <div class="level-buttons">
+                    <button class="level-btn active" id="btn-level-1" data-level="1" title="Learn Pub/Sub with 1 Partition">1. Basic</button>
+                    <button class="level-btn" id="btn-level-2" data-level="2" title="Learn Partitions and Key Hashing">2. Intermediate</button>
+                    <button class="level-btn" id="btn-level-3" data-level="3" title="Learn Consumer Groups & Rebalancing">3. Advanced</button>
+                </div>
+            </div>
+            
+            <div class="stats-bar">
+                <div class="stat-card" id="stat-topics">
+                    <span class="stat-label">Topics</span>
+                    <span class="stat-value">1</span>
+                </div>
+                <div class="stat-card" id="stat-partitions">
+                    <span class="stat-label">Partitions</span>
+                    <span class="stat-value">1</span>
+                </div>
+                <div class="stat-card" id="stat-produced">
+                    <span class="stat-label">Produced</span>
+                    <span class="stat-value">0</span>
+                </div>
+                <div class="stat-card" id="stat-consumed">
+                    <span class="stat-label">Consumed</span>
+                    <span class="stat-value">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTROL BAR (Dynamic Topic & Consumer Adders) -->
+        <section class="control-bar glass-panel">
+            <div class="control-group">
+                <h3><i class="fa-solid fa-folder-plus text-purple"></i> Manage Topics</h3>
+                <div class="input-row">
+                    <input type="text" id="new-topic-name" placeholder="Topic name (e.g., user-signups)" value="orders-topic">
+                    <div class="select-wrapper">
+                        <label for="new-topic-partitions">Partitions:</label>
+                        <select id="new-topic-partitions">
+                            <option value="1">1 Partition</option>
+                            <option value="2">2 Partitions</option>
+                            <option value="3" selected>3 Partitions</option>
+                            <option value="4">4 Partitions</option>
+                        </select>
+                    </div>
+                    <button id="btn-create-topic" class="btn btn-purple"><i class="fa-solid fa-plus"></i> Create Topic</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h3><i class="fa-solid fa-user-plus text-green"></i> Consumer Groups</h3>
+                <div class="input-row">
+                    <input type="text" id="new-consumer-name" placeholder="Consumer name (e.g., worker-a)">
+                    <div class="select-wrapper">
+                        <label for="new-consumer-group">Group:</label>
+                        <select id="new-consumer-group">
+                            <option value="group-alpha" selected>group-alpha</option>
+                            <option value="group-beta">group-beta</option>
+                        </select>
+                    </div>
+                    <button id="btn-create-consumer" class="btn btn-green"><i class="fa-solid fa-plus"></i> Add Consumer</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN DASHBOARD GRID -->
+        <main class="dashboard-grid">
+            
+            <!-- COLUMN 1: PRODUCER PANEL -->
+            <section class="grid-col producer-column glass-panel">
+                <div class="panel-header cyan-border">
+                    <h2><i class="fa-solid fa-paper-plane text-cyan"></i> Message Producer</h2>
+                    <span class="badge badge-cyan">Active</span>
+                </div>
+                
+                <div class="panel-body">
+                    <div class="form-field">
+                        <label for="producer-topic-select">Select Topic</label>
+                        <select id="producer-topic-select" class="form-input">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="producer-key">Message Key <small class="text-muted">(Optional - used for hashing partition)</small></label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-key"></i>
+                            <input type="text" id="producer-key" placeholder="e.g. user_id_102" class="form-input">
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="producer-value">Message Payload (Value)</label>
+                        <textarea id="producer-value" rows="3" placeholder='{"item": "laptop", "price": 999}' class="form-input form-textarea"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button id="btn-send-message" class="btn btn-cyan btn-full"><i class="fa-solid fa-circle-play"></i> Send Message</button>
+                    </div>
+
+                    <hr class="panel-divider">
+
+                    <!-- AUTO-PRODUCER CONFIG -->
+                    <div class="auto-producer-card">
+                        <div class="toggle-row">
+                            <span><i class="fa-solid fa-robot"></i> Auto-Generate Stream</span>
+                            <label class="switch">
+                                <input type="checkbox" id="auto-produce-toggle">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="speed-slider-group">
+                            <label for="auto-produce-speed">Interval: <span id="speed-val">1500</span>ms</label>
+                            <input type="range" id="auto-produce-speed" min="500" max="5000" step="100" value="1500">
+                        </div>
+                    </div>
+
+                    <hr class="panel-divider">
+
+                    <!-- PRODUCER LOGS -->
+                    <div class="log-container">
+                        <h4>Sent Messages Log</h4>
+                        <div class="log-list" id="producer-log-list">
+                            <div class="empty-log-msg">No messages sent yet. Use the controls above to send one.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 2: KAFKA BROKER / PARTITIONS (CENTER) -->
+            <section class="grid-col broker-column glass-panel">
+                <div class="panel-header purple-border">
+                    <h2><i class="fa-solid fa-server text-purple"></i> Kafka Broker (Topics & Partitions)</h2>
+                    <span class="badge badge-purple">Broker Localhost:9092</span>
+                </div>
+                
+                <div class="panel-body flex-column">
+                    <div class="topic-selector-tabs" id="broker-topic-tabs">
+                        <!-- Dynamic Tabs for Topics -->
+                    </div>
+
+                    <!-- Partitions Log Viewer Container -->
+                    <div class="partitions-container" id="partitions-viewer">
+                        <!-- Dynamic Partitions will render here -->
+                        <div class="empty-broker-msg">Create a Topic to begin.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 3: CONSUMER PANEL -->
+            <section class="grid-col consumer-column glass-panel">
+                <div class="panel-header green-border">
+                    <h2><i class="fa-solid fa-filter text-green"></i> Message Consumer</h2>
+                    <span class="badge badge-green">Consumers Active</span>
+                </div>
+                
+                <div class="panel-body">
+                    <!-- Consumer Group List -->
+                    <div class="consumer-groups-container" id="consumer-groups-list">
+                        <!-- Dynamic consumers render here -->
+                    </div>
+
+                    <hr class="panel-divider">
+
+                    <!-- CONSUMED LOGS -->
+                    <div class="log-container flex-grow">
+                        <h4>Received Messages Log</h4>
+                        <div class="log-list" id="consumer-log-list">
+                            <div class="empty-log-msg">No messages received yet. Start consumers and send messages.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- FLYING MESSAGE CONTAINER FOR DOM ANIMATIONS -->
+        <div id="animation-overlay"></div>
+
+        <!-- BOTTOM HUD: INTERACTIVE LEARNING GUIDE -->
+        <footer class="app-hud glass-panel">
+            <div class="hud-header">
+                <h3><i class="fa-solid fa-graduation-cap"></i> Interactive Kafka Learning Guide</h3>
+                <span class="hud-tip"><i class="fa-solid fa-lightbulb"></i> Click highlighted terms to see descriptions!</span>
+            </div>
+            <div class="hud-body">
+                <div class="term-tags">
+                    <span class="term-tag active" data-term="topic">Topic</span>
+                    <span class="term-tag" data-term="partition">Partition</span>
+                    <span class="term-tag" data-term="offset">Offset</span>
+                    <span class="term-tag" data-term="producer">Producer</span>
+                    <span class="term-tag" data-term="consumer">Consumer Group</span>
+                    <span class="term-tag" data-term="rebalance">Rebalance</span>
+                </div>
+                <div class="term-explanation" id="hud-explanation">
+                    <strong>Topic:</strong> A Topic is a category or feed name to which messages are published. In Kafka, topics are multi-subscriber; that is, a topic can have zero, one, or many consumers that subscribe to the data written to it. Topics are split into <strong>Partitions</strong> for scalability.
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
